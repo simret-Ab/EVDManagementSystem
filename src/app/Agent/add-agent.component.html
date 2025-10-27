@@ -1,0 +1,86 @@
+<mat-card class="add-agent-card">
+  <!-- Header outside form -->
+  <div class="form-header">
+    <h2 class="form-title">Agent Registration Form</h2>
+  </div>
+
+  <mat-card-content>
+    <!-- Subtitle inside card content -->
+    <p class="form-subtitle">Fill in the agent details below</p>
+
+    <form [formGroup]="addAgent" class="add-agent" (ngSubmit)="onSubmit()">
+
+      <!-- ID (read-only) -->
+      <mat-form-field appearance="outline">
+        <mat-label>Agent ID</mat-label>
+        <input matInput formControlName="id" readonly>
+      </mat-form-field>
+
+      <!-- First Name -->
+      <mat-form-field appearance="outline">
+        <mat-label>First Name</mat-label>
+        <input matInput formControlName="firstName" required>
+        <mat-error *ngIf="addAgent.get('firstName')?.hasError('required')">
+          First name is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- Last Name -->
+      <mat-form-field appearance="outline">
+        <mat-label>Last Name</mat-label>
+        <input matInput formControlName="lastName" required>
+        <mat-error *ngIf="addAgent.get('lastName')?.hasError('required')">
+          Last name is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- Phone Number -->
+      <mat-form-field appearance="outline">
+        <mat-label>Phone Number</mat-label>
+        <input matInput formControlName="phoneNumber" type="tel" required>
+        <mat-error *ngIf="addAgent.get('phoneNumber')?.hasError('required')">
+          Phone number is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- Status -->
+      <mat-form-field appearance="outline">
+        <mat-label>Status</mat-label>
+        <mat-select formControlName="status" required>
+          <mat-option value="Approved">Approved</mat-option>
+          <mat-option value="Pending">Pending</mat-option>
+          <mat-option value="Suspended">Suspended</mat-option>
+          <mat-option value="Rejected">Rejected</mat-option>
+        </mat-select>
+        <mat-error *ngIf="addAgent.get('status')?.hasError('required')">
+          Status is required
+        </mat-error>
+      </mat-form-field>
+
+      <!-- Created At (read-only) -->
+      <mat-form-field appearance="outline">
+        <mat-label>Created At</mat-label>
+        <input matInput [value]="createdAtDisplay" readonly>
+      </mat-form-field>
+
+      <!-- Updated At (read-only) -->
+      <mat-form-field appearance="outline">
+        <mat-label>Updated At</mat-label>
+        <input matInput [value]="updatedAtDisplay" readonly>
+      </mat-form-field>
+
+      <!-- Buttons -->
+      <div class="form-buttons">
+        <button mat-flat-button color="primary" type="submit" [disabled]="addAgent.invalid || saving">
+          <mat-icon *ngIf="!saving">save</mat-icon>
+          <mat-progress-spinner *ngIf="saving" mode="indeterminate" diameter="18"></mat-progress-spinner>
+          <span class="btn-text">{{ isEdit ? 'Update' : 'Save' }}</span>
+        </button>
+
+        <button mat-stroked-button type="button" (click)="onReset()" [disabled]="saving">Reset</button>
+
+        <button mat-button type="button" (click)="onCancel()" [disabled]="saving">Back</button>
+      </div>
+    </form>
+  </mat-card-content>
+</mat-card>
