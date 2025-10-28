@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, Inject, Optional } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
@@ -12,6 +12,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 
 @Component({
   selector: 'app-add-agent',
@@ -29,7 +30,8 @@ import { MatChipsModule } from '@angular/material/chips';
     MatIconModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
-    MatChipsModule
+    MatChipsModule,
+    MatDialogModule
   ],
   templateUrl: './add-agent.component.html',
   styleUrls: ['./add-agent.component.scss']
@@ -39,7 +41,10 @@ export class AddAgentComponent implements OnInit {
   isEdit = false;
   saving = false;
   loading = false;
-         
+
+  // internal id for edit mode (not shown on form)
+  private currentId: string | null = null;
+
   private apiBaseUrl = 'https://localhost:PORT/api'; // <-- set host and port
   createdAtDisplay = '';
   updatedAtDisplay = '';
@@ -49,10 +54,12 @@ export class AddAgentComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private http: HttpClient,
-    private snack: MatSnackBar
+    private snack: MatSnackBar,
+    @Optional() @Inject(MAT_DIALOG_DATA) public data: any,
+    @Optional() private dialogRef?: MatDialogRef<AddAgentComponent>
   ) {
+    // NOTE: removed id control - id should not be edited or shown
     this.addAgent = this.fb.group({
-      id: [{ value: '', disabled: true }],
       firstName: ['', Validators.required],
       lastName: ['', Validators.required],
       phoneNumber: ['', Validators.required],
@@ -63,10 +70,20 @@ export class AddAgentComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // support both dialog mode (data) and route mode (params)
+    const dialogId = this.data?.id;
+    if (dialogId) {
+      this.isEdit = true;
+      this.currentId = dialogId;
+      this.loadAgent(dialogId);
+      return;
+    }
+
     this.route.paramMap.subscribe(async params => {
       const id = params.get('id');
       if (id) {
         this.isEdit = true;
+        this.currentId = id;
         this.loadAgent(id);
       } else {
         this.isEdit = false;
@@ -88,7 +105,6 @@ export class AddAgentComponent implements OnInit {
         const created = agent.createdAt ? new Date(agent.createdAt) : null;
         const updated = agent.updatedAt ? new Date(agent.updatedAt) : null;
         this.addAgent.patchValue({
-          id: agent.id,
           firstName: agent.firstName,
           lastName: agent.lastName,
           phoneNumber: agent.phoneNumber,
@@ -102,16 +118,20 @@ export class AddAgentComponent implements OnInit {
       error: err => {
         console.error('Failed to load agent', err);
         this.snack.open('Failed to load agent data', 'Close', { duration: 4000 });
-        this.router.navigate(['/agents']);
+        // if opened as dialog, close and indicate failure
+        if (this.dialogRef) {
+          this.dialogRef.close(false);
+        } else {
+          this.router.navigate(['/agents']);
+        }
       },
       complete: () => (this.loading = false)
     });
   }
 
   onReset() {
-    if (this.isEdit) {
-      const id = this.addAgent.get('id')?.value;
-      if (id) this.loadAgent(id);
+    if (this.isEdit && this.currentId) {
+      this.loadAgent(this.currentId);
       return;
     }
     this.addAgent.reset();
@@ -121,6 +141,10 @@ export class AddAgentComponent implements OnInit {
   }
 
   onCancel() {
+    if (this.dialogRef) {
+      this.dialogRef.close(false);
+      return;
+    }
     this.router.navigate(['/agents']);
   }
 
@@ -129,16 +153,21 @@ export class AddAgentComponent implements OnInit {
       this.addAgent.markAllAsTouched();
       return;
     }
+    console.log(this.addAgent.value);
 
     this.saving = true;
-    const payload = this.addAgent.getRawValue(); // includes disabled id
-    if (this.isEdit && payload.id) {
+    const raw = this.addAgent.getRawValue();
+    if (this.isEdit && this.currentId) {
       // PUT to update
-      const url = `${this.apiBaseUrl}/agents/${encodeURIComponent(payload.id)}`;
-      this.http.put(url, payload).subscribe({
+      const url = `${this.apiBaseUrl}/agents/${encodeURIComponent(this.currentId)}`;
+      this.http.put(url, raw).subscribe({
         next: () => {
           this.snack.open('Agent updated', 'Close', { duration: 3000 });
-          this.router.navigate(['/agents']);
+          if (this.dialogRef) {
+            this.dialogRef.close(true);
+          } else {
+            this.router.navigate(['/agents']);
+          }
         },
         error: err => {
           console.error('Update failed', err);
@@ -149,10 +178,14 @@ export class AddAgentComponent implements OnInit {
     } else {
       // POST to create
       const url = `${this.apiBaseUrl}/agents`;
-      this.http.post(url, payload).subscribe({
+      this.http.post(url, raw).subscribe({
         next: () => {
           this.snack.open('Agent created', 'Close', { duration: 3000 });
-          this.router.navigate(['/agents']);
+          if (this.dialogRef) {
+            this.dialogRef.close(true);
+          } else {
+            this.router.navigate(['/agents']);
+          }
         },
         error: err => {
           console.error('Create failed', err);

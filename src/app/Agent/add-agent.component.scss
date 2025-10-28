@@ -1,34 +1,31 @@
-.add-agent-card {
-  max-width: 720px;
-  margin: 24px auto;
-  padding: 0;
-  border-radius: 12px;
+/* Styles for dialog content (no extra mat-card shadow) */
+.add-agent-panel {
+  width: 100%;
+  max-width: 820px; /* dialog width still controlled by dialog open() */
+  display: block;
+  border-radius: 3px; /* match dialog container */
   overflow: hidden;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.12);
 }
 
 .form-header {
   background: linear-gradient(90deg, #1565c0, #42a5f5);
-  padding: 18px;
+  padding: 16px;
   text-align: center;
 }
 
 .form-title {
   margin: 0;
   color: #fff;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 600;
 }
 
-mat-card-content {
+.form-body {
   padding: 20px;
+  background: transparent; /* let the mat-dialog-container provide the base surface */
 }
 
-.form-subtitle {
-  margin: 6px 0 18px 0;
-  color: #444;
-  font-size: 0.98rem;
-}
+.form-subtitle { margin: 6px 0 18px 0; color: #444; font-size: 0.98rem; }
 
 .add-agent {
   display: grid;
@@ -47,9 +44,7 @@ mat-form-field { width: 100%; }
   margin-top: 14px;
 }
 
-.btn-text { margin-left: 8px; }
-
-@media (max-width: 700px) {
-  .agent-form { grid-template-columns: 1fr; }
+@media (max-width:700px) {
+  .add-agent { grid-template-columns: 1fr; }
   .form-buttons { justify-content: space-between; }
 }

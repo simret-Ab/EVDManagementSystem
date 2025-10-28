@@ -12,7 +12,9 @@ import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatCardModule } from '@angular/material/card';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { catchError, finalize, of } from 'rxjs';
+import { AddAgentComponent } from '../Agent/add-agent.component'; // standalone component import (adjust path if needed)
 
 interface Agent {
   id: string;
@@ -39,13 +41,16 @@ interface Agent {
     MatToolbarModule,
     MatCardModule,
     MatSnackBarModule,
-    MatChipsModule
+    MatChipsModule,
+    MatDialogModule,
+    AddAgentComponent
   ],
   templateUrl: './agent-list.component.html',
   styleUrls: ['./agent-list.component.scss']
 })
 export class AgentListComponent implements AfterViewInit {
-  displayedColumns = ['id', 'firstName', 'lastName', 'phoneNumber', 'status', 'createdAt', 'updatedAt', 'actions'];
+  // removed 'id' from columns as requested
+  displayedColumns = ['firstName', 'lastName', 'phoneNumber', 'status', 'createdAt', 'updatedAt', 'actions'];
   dataSource = new MatTableDataSource<Agent>([]);
   loading = false;
 
@@ -55,7 +60,12 @@ export class AgentListComponent implements AfterViewInit {
   @ViewChild(MatPaginator) paginator!: MatPaginator;
   @ViewChild(MatSort) sort!: MatSort;
 
-  constructor(private http: HttpClient, private router: Router, private snack: MatSnackBar) {}
+  constructor(
+    private http: HttpClient,
+    private router: Router,
+    private snack: MatSnackBar,
+    private dialog: MatDialog
+  ) {}
 
   ngAfterViewInit(): void {
     this.dataSource.paginator = this.paginator;
@@ -85,12 +95,32 @@ export class AgentListComponent implements AfterViewInit {
   }
 
   onAdd(): void {
-    this.router.navigate(['/agents/new']);
+    // open AddAgentComponent as a dialog for create (no id passed)
+    const ref = this.dialog.open(AddAgentComponent, {
+      width: '560px',
+      data: {},
+      panelClass: 'no-pad-dialog'
+    });
+    ref.afterClosed().subscribe(result => {
+      // If dialog signalled success, reload list
+      if (result === true) {
+        this.loadAgents();
+      }
+    });
   }
 
   onEdit(agent: Agent): void {
     if (!agent?.id) return;
-    this.router.navigate(['/agents', agent.id, 'edit']);
+    // open AddAgentComponent as a dialog with id for editing
+    const ref = this.dialog.open(AddAgentComponent, {
+      width: '560px',
+      data: { id: agent.id }
+    });
+    ref.afterClosed().subscribe(result => {
+      if (result === true) {
+        this.loadAgents();
+      }
+    });
   }
 
   onDelete(agent: Agent): void {
